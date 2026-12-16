@@ -120,6 +120,29 @@ describe('/api/check', () => {
     expect(mocks.checkUrl).not.toHaveBeenCalled();
   });
 
+  test('every answer carries X-Robots-Tag noindex next to the unchanged CORS headers', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const answers = [
+      await handler(new Request(ENDPOINT, { method: 'OPTIONS' })),
+      await handler(new Request(ENDPOINT, { method: 'GET' })),
+      await post(JSON.stringify({ urls: ['https://example.com'] }), { 'Content-Length': String(50 * 1024 + 1) }),
+      await post('{not json'),
+      await post(JSON.stringify({ urls: [] })),
+      await post(JSON.stringify({ urls: ['https://example.com'] }))
+    ];
+    mocks.checkUrl.mockRejectedValueOnce(new Error('boom'));
+    answers.push(await post(JSON.stringify({ urls: ['https://example.com'] })));
+
+    expect(answers.map(response => response.status)).toEqual([204, 405, 413, 400, 400, 200, 500]);
+    for (const response of answers) {
+      expect(response.headers.get('X-Robots-Tag')).toBe('noindex');
+      expect(response.headers.get('Access-Control-Allow-Origin')).toBe('https://tools.onwardseo.com');
+      expect(response.headers.get('Access-Control-Allow-Methods')).toBe('POST, OPTIONS');
+      expect(response.headers.get('Access-Control-Allow-Headers')).toBe('Content-Type');
+    }
+    logged.mockRestore();
+  });
+
   test('the checks are returned in the order of the received URLs', async () => {
     const urls = ['https://example.com/slow', 'https://example.com/fast', 'https://example.com/middle'];
     const delays: Record<string, number> = { [urls[0]]: 40, [urls[1]]: 0, [urls[2]]: 20 };
