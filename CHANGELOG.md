@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.5.1] - 2026-12-16
+
+### Added
+- Every answer that the handlers of `/api/feed`, `/api/ping` and `/api/check` return, errors included, carries the header `X-Robots-Tag: noindex`, so search engines index none of them. The HTTP 429 that Netlify answers for `/api/check` above its rate limit does not run the handler and has no such header. There is no `nofollow`: the links in a feed stay followable, which is what pinging is for. Why: each run of the tool sends a new feed URL (`/api/feed?urls=...`) to Google's hub, and anyone can open such a URL for any address. Search Console listed 708 of these feed URLs among the 1,000 example rows of its 2,082 "Crawled - currently not indexed" URLs, almost all from spam use of the free tool. Google's guidance on user-generated spam (updated 26 Oct 2026) advises `noindex` for pages that a tool creates from user input.
+
+### Fixed
+- `/robots.txt` and `/sitemap.xml` point at `https://tools.onwardseo.com/` instead of `https://url-pinger.netlify.app/`, which no longer answers (HTTP 404).
+
+### Unchanged
+- How the tool pings: the services, their timeouts and retries, the order and pace of the pings, the rate limits, and the feed content.
+
 ## [1.5.0] - 2026-11-11
 
 ### Added

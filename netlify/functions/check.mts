@@ -12,7 +12,7 @@
  */
 
 import type { PingRequest } from './lib/types';
-import { MAX_URLS, MAX_BODY_SIZE, URL_PATTERN, isUrlSafe } from './lib/types';
+import { MAX_URLS, MAX_BODY_SIZE, URL_PATTERN, NOINDEX_HEADER, isUrlSafe } from './lib/types';
 import { checkUrl } from './lib/urlcheck';
 
 /**
@@ -93,13 +93,15 @@ export default async (req: Request): Promise<Response> => {
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type'
   };
-  const jsonHeaders = { 'Content-Type': 'application/json', ...corsHeaders };
+  // Every answer: the CORS headers plus noindex
+  const answerHeaders = { ...corsHeaders, ...NOINDEX_HEADER };
+  const jsonHeaders = { 'Content-Type': 'application/json', ...answerHeaders };
 
   // Handle preflight request
   if (req.method === 'OPTIONS') {
     return new Response(null, {
       status: 204,
-      headers: corsHeaders
+      headers: answerHeaders
     });
   }
 

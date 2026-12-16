@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://url-pinger.netlify.app/sitemap.xml
+Sitemap: https://tools.onwardseo.com/sitemap.xml

@@ -10,7 +10,7 @@
  */
 
 import type { Context, Config } from '@netlify/functions';
-import { WEBSUB_HUB, MAX_URLS, URL_PATTERN } from './lib/types';
+import { WEBSUB_HUB, MAX_URLS, URL_PATTERN, NOINDEX_HEADER } from './lib/types';
 
 /**
  * Generates a unique ID for an Atom entry
@@ -135,7 +135,7 @@ export default async (req: Request, context: Context): Promise<Response> => {
     if (req.method !== 'GET') {
       return new Response(JSON.stringify({ error: 'Method not allowed' }), {
         status: 405,
-        headers: { 'Content-Type': 'application/json' }
+        headers: { 'Content-Type': 'application/json', ...NOINDEX_HEADER }
       });
     }
 
@@ -148,7 +148,7 @@ export default async (req: Request, context: Context): Promise<Response> => {
     if (!validation.valid) {
       return new Response(JSON.stringify({ error: validation.error }), {
         status: 400,
-        headers: { 'Content-Type': 'application/json' }
+        headers: { 'Content-Type': 'application/json', ...NOINDEX_HEADER }
       });
     }
 
@@ -165,7 +165,8 @@ export default async (req: Request, context: Context): Promise<Response> => {
         'Content-Type': 'application/atom+xml; charset=utf-8',
         'Cache-Control': 'no-cache, no-store, must-revalidate',
         // WebSub discovery headers (redundant with in-feed links, but good practice)
-        'Link': `<${WEBSUB_HUB.url}>; rel="hub", <${feedUrl}>; rel="self"`
+        'Link': `<${WEBSUB_HUB.url}>; rel="hub", <${feedUrl}>; rel="self"`,
+        ...NOINDEX_HEADER
       }
     });
   } catch (error) {
@@ -177,7 +178,7 @@ export default async (req: Request, context: Context): Promise<Response> => {
       error: 'Failed to generate feed'
     }), {
       status: 500,
-      headers: { 'Content-Type': 'application/json' }
+      headers: { 'Content-Type': 'application/json', ...NOINDEX_HEADER }
     });
   }
 };

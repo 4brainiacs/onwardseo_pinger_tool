@@ -90,6 +90,11 @@ export const WEBSUB_HUB = {
   maxRetries: 1                      // Reduced from 2
 };
 
+// Every answer of /api/* carries this header, so no answer (above all the
+// /api/feed?urls=... feeds the tool publishes to Google's hub) is ever indexed.
+// noindex only: the links in a feed stay followable, which is what pinging is for.
+export const NOINDEX_HEADER = { 'X-Robots-Tag': 'noindex' } as const;
+
 // Validation constants
 export const MAX_URLS = 5;
 export const MAX_BODY_SIZE = 50 * 1024; // 50KB - sufficient for 5 URLs with metadata

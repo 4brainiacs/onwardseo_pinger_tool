@@ -15,7 +15,7 @@
 
 import type { Context, Config } from '@netlify/functions';
 import type { PingRequest, PingResponse, PingResult } from './lib/types';
-import { XMLRPC_SERVICES, WEBSUB_HUB, MAX_URLS, MAX_BODY_SIZE, URL_PATTERN, BATCH_SIZE, MAX_FUNCTION_EXECUTION_MS, isUrlSafe } from './lib/types';
+import { XMLRPC_SERVICES, WEBSUB_HUB, MAX_URLS, MAX_BODY_SIZE, URL_PATTERN, BATCH_SIZE, MAX_FUNCTION_EXECUTION_MS, NOINDEX_HEADER, isUrlSafe } from './lib/types';
 import { sendXmlRpcPing } from './lib/xmlrpc';
 import { notifyGoogleHub } from './lib/websub';
 
@@ -213,12 +213,14 @@ export default async (req: Request, context: Context): Promise<Response> => {
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type'
   };
+  // Every answer: the CORS headers plus noindex
+  const answerHeaders = { ...corsHeaders, ...NOINDEX_HEADER };
 
   // Handle preflight request
   if (req.method === 'OPTIONS') {
     return new Response(null, {
       status: 204,
-      headers: corsHeaders
+      headers: answerHeaders
     });
   }
 
@@ -226,7 +228,7 @@ export default async (req: Request, context: Context): Promise<Response> => {
   if (req.method !== 'POST') {
     return new Response(JSON.stringify({ error: 'Method not allowed' }), {
       status: 405,
-      headers: { 'Content-Type': 'application/json', ...corsHeaders }
+      headers: { 'Content-Type': 'application/json', ...answerHeaders }
     });
   }
 
@@ -240,7 +242,7 @@ export default async (req: Request, context: Context): Promise<Response> => {
           error: 'Request body too large'
         }), {
           status: 413,
-          headers: { 'Content-Type': 'application/json', ...corsHeaders }
+          headers: { 'Content-Type': 'application/json', ...answerHeaders }
         });
       }
     }
@@ -252,7 +254,7 @@ export default async (req: Request, context: Context): Promise<Response> => {
     } catch {
       return new Response(JSON.stringify({ error: 'Invalid JSON body' }), {
         status: 400,
-        headers: { 'Content-Type': 'application/json', ...corsHeaders }
+        headers: { 'Content-Type': 'application/json', ...answerHeaders }
       });
     }
 
@@ -261,7 +263,7 @@ export default async (req: Request, context: Context): Promise<Response> => {
     if (!validation.valid) {
       return new Response(JSON.stringify({ error: validation.error }), {
         status: 400,
-        headers: { 'Content-Type': 'application/json', ...corsHeaders }
+        headers: { 'Content-Type': 'application/json', ...answerHeaders }
       });
     }
 
@@ -343,7 +345,7 @@ export default async (req: Request, context: Context): Promise<Response> => {
 
     return new Response(JSON.stringify(response), {
       status: 200,
-      headers: { 'Content-Type': 'application/json', ...corsHeaders }
+      headers: { 'Content-Type': 'application/json', ...answerHeaders }
     });
 
   } catch (error) {
@@ -364,7 +366,7 @@ export default async (req: Request, context: Context): Promise<Response> => {
       error: 'An error occurred while processing your request'
     }), {
       status: 500,
-      headers: { 'Content-Type': 'application/json', ...corsHeaders }
+      headers: { 'Content-Type': 'application/json', ...answerHeaders }
     });
   }
 };
